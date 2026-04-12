@@ -52,6 +52,12 @@ from pathlib import Path
 
 import pandas as pd
 
+# ── Shared scenario registry ──────────────────────────────────────────────────
+_REG_ROOT = Path(__file__).resolve().parent.parent
+if str(_REG_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REG_ROOT))
+from scenarios_registry import SSP_REGISTRY
+
 HERE        = Path(__file__).parent
 PROJECT_XML = HERE / "config" / "project.xml"
 RESULTS_DIR = HERE / "results"
@@ -65,37 +71,22 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 # ── All five SSP scenarios ────────────────────────────────────────────────────
+# iamc_label, description, rcp — from scenarios_registry (single source of truth).
+# co2_price_2050_usd_t (regional carbon prices) — GCAM-specific, kept here.
+_CO2_PRICES: dict[str, dict[str, int]] = {
+    "ssp1": {"Africa": 500, "Asia": 400, "Europe": 800, "LATAM": 400},
+    "ssp2": {"Africa": 200, "Asia": 175, "Europe": 350, "LATAM": 200},
+    "ssp3": {"Africa":  15, "Asia":  15, "Europe":  60, "LATAM":  20},
+    "ssp4": {"Africa":  25, "Asia": 120, "Europe": 500, "LATAM":  80},
+    "ssp5": {"Africa":   8, "Asia":   8, "Europe":  20, "LATAM":  10},
+}
 SCENARIOS: dict[str, dict] = {
-    "ssp1": {
-        "iamc_label":  "SSP1-1.9",
-        "description": "Sustainability — 1.5 °C pathway",
-        "rcp":         "1.9",
-        "co2_price_2050_usd_t": {"Africa": 500, "Asia": 400, "Europe": 800, "LATAM": 400},
-    },
-    "ssp2": {
-        "iamc_label":  "SSP2-4.5",
-        "description": "Middle of the Road — ~2 °C pathway",
-        "rcp":         "4.5",
-        "co2_price_2050_usd_t": {"Africa": 200, "Asia": 175, "Europe": 350, "LATAM": 200},
-    },
-    "ssp3": {
-        "iamc_label":  "SSP3-7.0",
-        "description": "Regional Rivalry — 3–4 °C pathway",
-        "rcp":         "7.0",
-        "co2_price_2050_usd_t": {"Africa": 15, "Asia": 15, "Europe": 60, "LATAM": 20},
-    },
-    "ssp4": {
-        "iamc_label":  "SSP4-6.0",
-        "description": "Inequality — polarised 3 °C pathway",
-        "rcp":         "6.0",
-        "co2_price_2050_usd_t": {"Africa": 25, "Asia": 120, "Europe": 500, "LATAM": 80},
-    },
-    "ssp5": {
-        "iamc_label":  "SSP5-8.5",
-        "description": "Fossil-Fueled Development — 4–5 °C pathway",
-        "rcp":         "8.5",
-        "co2_price_2050_usd_t": {"Africa": 8, "Asia": 8, "Europe": 20, "LATAM": 10},
-    },
+    key: {
+        **{k: v for k, v in SSP_REGISTRY[key].items()
+           if k in ("iamc_label", "description", "rcp")},
+        "co2_price_2050_usd_t": _CO2_PRICES[key],
+    }
+    for key in ("ssp1", "ssp2", "ssp3", "ssp4", "ssp5")
 }
 
 REGIONS = ["Africa", "Asia", "Europe", "LATAM"]

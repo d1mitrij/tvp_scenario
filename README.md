@@ -30,6 +30,10 @@ so results are directly comparable in pyam.
 
 ```
 s4_scenarios/
+├── scenarios_registry.py        Single source of truth: SSP metadata, SCC params, DAMAGE_MODELS
+├── scc_damage_analysis.py       Damage cost breakdown (GIVE / FUND / META-2021 / DICE-2023R)
+├── ipcc_nexus_weights.py        AR6 Water / Land / Social shadow-price weights (optional)
+│
 ├── modeled_input_data/          Project finance inputs (shared by both models)
 │   ├── assumptions.txt
 │   ├── hospitals_finance_input.csv   Proj_001–003 (LATAM, Africa, Europe)
@@ -116,6 +120,15 @@ python run_simulation.py --dry-run             # validate params, no GAMS solve
 python run_simulation.py                       # all 5 SSPs (~5–90 min)
 ```
 
+### Damage cost analysis (any framework, run from project root)
+
+```bash
+# After at least one simulation framework has produced results:
+python scc_damage_analysis.py
+# Outputs: results_scc_damage.csv  (~4 200 rows)
+# Prints:  SCC schedule, CO2 emissions summary, damage pivot tables by model
+```
+
 ---
 
 ## Scenario coverage
@@ -162,6 +175,48 @@ gcam     = pyam.IamDataFrame("gcam/results/iamc_all_scenarios.csv")
 combined = pyam.concat([osemosys, gcam])
 # model column distinguishes "OSeMOSYS|tz-osemosys" vs "GCAM|pygcam"
 ```
+
+---
+
+## Shared scenario registry
+
+`scenarios_registry.py` (project root) is the **single source of truth** for
+SSP metadata, SCC parameters, and damage-model sector weights.  All three
+simulation frameworks and `scc_damage_analysis.py` import from it; a change
+to any label or value propagates everywhere.
+
+```python
+from scenarios_registry import SSP_REGISTRY, DAMAGE_MODELS, SCC_BASE
+```
+
+---
+
+## Damage cost analysis
+
+`scc_damage_analysis.py` monetises electricity-sector CO2 from all available
+simulation frameworks into annual damage costs using four named IAM damage
+models applied in parallel:
+
+| Model | Reference | Distinguishing feature |
+|-------|-----------|------------------------|
+| **GIVE** | Rennert et al. (2022) *Nature* | Highest Ecosystems share (37 %) |
+| **FUND** | Anthoff & Tol, FUND 3.9 (2014) | Explicit Water Resources (16 %) |
+| **META-2021** | Dietz et al. (2021) *Nature CC* | Tipping-point amplification |
+| **DICE-2023R** | Nordhaus (2023) | Reduced-form quadratic; Agriculture + Health dominant |
+
+SCC base values are calibrated to IPCC AR6 WG3 Chapter 2 SSP warming
+trajectories (real 2020 USD/tCO2, 2.5 %/yr DICE-2023R growth rate):
+
+| Scenario | 2020 SCC | Rationale |
+|----------|----------|-----------|
+| SSP1-1.9 | $130/t | Steep early mitigation caps future exposure |
+| SSP2-4.5 | $190/t | Central US EPA (2023) estimate |
+| SSP3-7.0 | $310/t | High warming → convex damage acceleration |
+| SSP4-6.0 | $260/t | Regional inequality amplifies vulnerability |
+| SSP5-8.5 | $420/t | Highest warming; tail-risk damages dominant |
+
+Output: `results_scc_damage.csv` — `sim_model × damage_model × scenario ×
+region × year × category` rows (≈ 4 200 rows with OSeMOSYS only).
 
 ---
 

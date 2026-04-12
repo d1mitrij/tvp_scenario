@@ -40,6 +40,12 @@ from pathlib import Path
 
 import pandas as pd
 
+# ── Shared scenario registry ──────────────────────────────────────────────────
+_REG_ROOT = Path(__file__).resolve().parent.parent
+if str(_REG_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REG_ROOT))
+from scenarios_registry import SSP_REGISTRY
+
 HERE        = Path(__file__).parent
 MODEL_DIR   = HERE / "model"
 RESULTS_DIR = HERE / "results"
@@ -53,37 +59,15 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 # ── All five SSP scenarios ────────────────────────────────────────────────────
+# iamc_label, description, rcp — from scenarios_registry (single source of truth).
+# yaml (OSeMOSYS-specific model path) — added here.
 SCENARIOS = {
-    "ssp1": {
-        "yaml":        MODEL_DIR / "ssp1.yaml",
-        "iamc_label":  "SSP1-1.9",
-        "description": "Sustainability — 1.5 °C pathway",
-        "rcp":         "1.9",
-    },
-    "ssp2": {
-        "yaml":        MODEL_DIR / "ssp2.yaml",
-        "iamc_label":  "SSP2-4.5",
-        "description": "Middle of the Road — 2 °C pathway",
-        "rcp":         "4.5",
-    },
-    "ssp3": {
-        "yaml":        MODEL_DIR / "ssp3.yaml",
-        "iamc_label":  "SSP3-7.0",
-        "description": "Regional Rivalry — 3–4 °C pathway",
-        "rcp":         "7.0",
-    },
-    "ssp4": {
-        "yaml":        MODEL_DIR / "ssp4.yaml",
-        "iamc_label":  "SSP4-6.0",
-        "description": "Inequality — polarised 3 °C pathway",
-        "rcp":         "6.0",
-    },
-    "ssp5": {
-        "yaml":        MODEL_DIR / "ssp5.yaml",
-        "iamc_label":  "SSP5-8.5",
-        "description": "Fossil-Fueled Development — 4–5 °C pathway",
-        "rcp":         "8.5",
-    },
+    key: {
+        **{k: v for k, v in SSP_REGISTRY[key].items()
+           if k in ("iamc_label", "description", "rcp")},
+        "yaml": MODEL_DIR / f"{key}.yaml",
+    }
+    for key in ("ssp1", "ssp2", "ssp3", "ssp4", "ssp5")
 }
 
 # Region names must match CSV data exactly

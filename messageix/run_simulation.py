@@ -55,6 +55,12 @@ from pathlib import Path
 
 import pandas as pd
 
+# ── Shared scenario registry ──────────────────────────────────────────────────
+_REG_ROOT = Path(__file__).resolve().parent.parent
+if str(_REG_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REG_ROOT))
+from scenarios_registry import SSP_REGISTRY
+
 HERE        = Path(__file__).parent
 RESULTS_DIR = HERE / "results"
 RESULTS_DIR.mkdir(exist_ok=True)
@@ -73,12 +79,12 @@ log = logging.getLogger(__name__)
 # ── All five SSP scenarios ────────────────────────────────────────────────────
 from scenarios import ALL as SCENARIO_MODULES
 
+# iamc_label, description — from scenarios_registry (single source of truth).
+# No MESSAGEix-specific fields added to shared metadata.
 SCENARIOS: dict[str, dict] = {
-    "ssp1": {"iamc_label": "SSP1-1.9",  "description": "Sustainability — 1.5 °C pathway"},
-    "ssp2": {"iamc_label": "SSP2-4.5",  "description": "Middle of the Road — ~2 °C pathway"},
-    "ssp3": {"iamc_label": "SSP3-7.0",  "description": "Regional Rivalry — 3–4 °C pathway"},
-    "ssp4": {"iamc_label": "SSP4-6.0",  "description": "Inequality — polarised 3 °C pathway"},
-    "ssp5": {"iamc_label": "SSP5-8.5",  "description": "Fossil-Fueled Development — 4–5 °C pathway"},
+    key: {k: v for k, v in SSP_REGISTRY[key].items()
+          if k in ("iamc_label", "description")}
+    for key in ("ssp1", "ssp2", "ssp3", "ssp4", "ssp5")
 }
 
 # MESSAGEix baseline model / scenario name (from snapshot-1)
